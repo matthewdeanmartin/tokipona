@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist/js",
+    "types": [],
+    "removeComments": true
+  },
+  "include": [],
+  "files": ["src/site/app.ts"]
+}

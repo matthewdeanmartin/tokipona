@@ -1,0 +1,22 @@
+{
+  "name": "tokipona",
+  "version": "1.0.0",
+  "description": "A toki pona parser that runs entirely in your browser: normalizing, diagramming, colorizing and glossing.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "build": "node scripts/build.ts",
+    "serve": "node scripts/serve.ts",
+    "all": "npm run check && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
