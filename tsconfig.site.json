@@ -6,6 +6,5 @@
     "types": [],
     "removeComments": true
   },
-  "include": [],
-  "files": ["src/site/app.ts"]
+  "include": ["src/site/app.ts", "src/site/browser/*.ts"]
 }

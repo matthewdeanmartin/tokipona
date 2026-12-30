@@ -1,6 +1,6 @@
 {
   "name": "tokipona",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A toki pona parser that runs entirely in your browser: normalizing, diagramming, colorizing and glossing.",
   "license": "MIT",
   "private": true,
