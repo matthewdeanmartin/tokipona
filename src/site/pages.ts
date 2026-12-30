@@ -403,7 +403,7 @@ const MENU: readonly Page[] = [
   },
   {
     path: "strict-mode/", nav: "Strict mode",
-    motto: ["o sitelen pona, tawa ilo.", "Write well, for the machine."], published: "2026-12-30",
+    motto: ["o toki pona, tawa ilo.", "Speak well, to the machine."], published: "2026-12-30",
     title: "How to write machine readable toki pona: strict mode",
     description: "How to annotate toki pona so a parser can read it: markers for prepositions, compounds, numbers, new words and foreign text, plus common grammar errors.",
     body: strictMode(),
