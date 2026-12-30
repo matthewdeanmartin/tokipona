@@ -2,6 +2,8 @@ import {
   COMPOUNDS, type Dialect, escapeHtml as esc, firstMeaning, gloss, looseyGoosey, parse, PREPOSITIONS, render, strict, WORDS,
 } from "../parser/index.ts";
 import { renderViews, VIEWS } from "./results.ts";
+import { SAMPLE } from "./sample.ts";
+import { noveltySections, TOOL_PAGES } from "./tool-pages.ts";
 
 /**
  * Where search engines should send people. The github.io address is the one that
@@ -11,14 +13,17 @@ export const CANONICAL = "https://matthewdeanmartin.github.io/tokipona/";
 const REPO = "https://github.com/matthewdeanmartin/tokipona";
 const ORIGINAL = "https://github.com/matthewdeanmartin/tokipona.parser";
 
-interface Page {
+export interface Page {
   /** Directory, with a trailing slash. Empty for the home page. */
   readonly path: string;
   readonly nav: string;
   readonly title: string;
   readonly description: string;
   readonly body: string;
-  readonly script?: boolean;
+  /** The module in js/site/ that brings the page to life. */
+  readonly script?: string;
+  /** The page that lists this one. Without it, the page is in the menu. */
+  readonly parent?: string;
 }
 
 /** An example is parsed while the page is built, so what the documentation claims is what the parser does. */
@@ -40,10 +45,6 @@ function refusal(text: string, dialect: Dialect = strict): string {
   throw new Error(`The documentation says this is an error, but it parses: ${text}`);
 }
 
-export const SAMPLE = `jan Sonja li pana e toki pona tawa jan ali.
-mi moku e kili lon tomo mi. sina wile ala wile moku?
-tenpo ni la mi mute li pali e tomo kepeken ilo suli.
-jan pona o! mi pilin pona tan ni: sina kama.`;
 const sampleDialect: Dialect = { ...looseyGoosey, numberType: "Stupid" };
 
 function home(): string {
@@ -54,6 +55,7 @@ function home(): string {
   const panels = VIEWS.map((v) => {
     const notes: Partial<Record<string, string>> = {
       gloss: "Yeah, I know, it ain't google translate. Meanings are picked at random from the dictionary, so parse it again for another one.",
+      readability: "How hard is this to read? Ordinary formulas count long words, but toki pona has almost none. What gets in the way is <code>pi</code>, names, long strings of function words, and <code>ni</code> and <code>ona</code> pointing at other sentences. Lower is easier. The maximum is a rough guess at the most you could expect in sentences this long.",
       normalized: "This is what the parser reads after it has guessed what you meant. If a guess is wrong, write the marker yourself.",
     };
     return `<section class="view" role="tabpanel" id="view-${v.id}" aria-labelledby="tab-${v.id}">
@@ -298,6 +300,83 @@ ${entries.map(([k, ms]) => `<li><b lang="tok">${esc(k.replaceAll("-", " "))}</b>
 </ul>`).join("\n")}`;
 }
 
+/** Largest first, so that a number uses as few words as possible: 243 is ale ale mute mute tu wan. */
+export function numberWords(n: number): string[] {
+  const words: string[] = [];
+  for (const [value, word] of [[100, "ale"], [20, "mute"], [5, "luka"], [2, "tu"], [1, "wan"]] as const) {
+    for (; n >= value; n -= value) words.push(word);
+  }
+  return words.length > 0 ? words : ["ala"];
+}
+
+function novelties(): string {
+  const lines = Array.from({ length: 351 }, (_, n) => {
+    const words = numberWords(n);
+    const poman = n === 0 ? "" : ` ${words.map((w) => w[0]!.toUpperCase()).join("")}`;
+    return `<li><i>${n}</i> ${words.join(" ")}<b>${poman}</b></li>`;
+  });
+  return `<h1>More toki pona novelties</h1>
+<p class="lead">Things that are of little or no use, brought back from my old tokipona.net/tp site.</p>
+
+<h2>Tools with a page of their own</h2>
+<ul>
+${TOOL_PAGES.map((p) => `<li><a href="../${p.path}">${p.nav}</a>. ${p.teaser}</li>`).join("\n")}
+</ul>
+${noveltySections()}
+
+<h2>Roman numbers as a Christmas tree</h2>
+<p>Count with <code>wan</code>, <code>tu</code>, <code>luka</code>, <code>mute</code> and <code>ale</code>, and add the <a href="../numbers/">Poman numerals</a>, which are the same thing in capital letters. The system breaks down at about 350, but is bearable to write if you use Roman style numerals. All that said, it looks like a Christmas tree if you list them centered.</p>
+<div class="scroll"><ol class="tree" lang="tok">
+${lines.join("\n")}
+</ol></div>`;
+}
+
+function community(): string {
+  return `<h1>Toki pona community</h1>
+<p class="lead">Chat and hang out with the sort of people who thought it cromulent to learn toki pona.</p>
+<p>This may be the least stable page of the site. The center of toki pona has moved from a mailing list to forums to Facebook to Discord, and will move again, but who knows when. Links checked in December 2026.</p>
+
+<h2>Where people are now</h2>
+<ul>
+<li><a href="https://discord.gg/mapona">ma pona pi toki pona</a> on Discord, with about 20,000 members.</li>
+<li><a href="https://www.reddit.com/r/tokipona/">r/tokipona</a> on Reddit.</li>
+<li><a href="https://www.facebook.com/groups/sitelen/">The Facebook group</a>, the center of activity in 2014 and still there.</li>
+<li><a href="https://sona.pona.la/wiki/Communities">The list of communities on sona pona</a>, the toki pona wiki. It is long, sorted by platform and language, and kept up by people who are actually there. If a link on this page is dead, look on that one.</li>
+</ul>
+
+<h2>Reading and learning</h2>
+<ul>
+<li><a href="https://tokipona.org">tokipona.org</a>, the official site of jan Sonja, who created the language.</li>
+<li><a href="https://linku.la">lipu Linku</a>, a dictionary that keeps up with how words are used today, unlike <a href="../dictionary/">mine</a>.</li>
+<li><a href="https://lipu-sona.pona.la">lipu sona pona</a>, a course.</li>
+<li><a href="https://liputenpo.org">lipu tenpo</a>, a magazine written in toki pona.</li>
+<li><a href="https://tokipona.net/tp/janpije/">jan Pije's lessons</a>.</li>
+<li><a href="https://elzr.com/projects/tokipona/">Toki pona in 76 illustrated lessons</a>, by jan Elisa.</li>
+<li><a href="https://en.wikibooks.org/wiki/Toki_Pona">The Wikibooks reference grammar</a>, which I had a hand in.</li>
+</ul>
+
+<h2>Why learn it?</h2>
+<p>Most people judge a language by its prestige and by how many people speak it. Latin and Sanskrit have prestige but no speakers, and people still study them. Chinese and English have lots of speakers. Toki pona has neither. It is not and will never be a language for substantive communication between people who otherwise couldn't communicate, so get <i>lingua franca</i> thinking out of your mind.</p>
+<p>Try it for what it is. It isn't a movie language, it isn't trying to fool a professional field linguist, it isn't trying to unite a fractured Europe, and it isn't trying to be a more logical way to say something. That would be Klingon, Tolkien's Elvish, Esperanto and Lojban respectively. What it is good for:</p>
+<ul>
+<li><b>A cheap learning exercise.</b> People report reading and writing texts after about 30 hours of study. It is the least expensive language learning experiment I know of. The same 30 hours of something prestigious like French leave you unable to say anything at all.</li>
+<li><b>A lab language.</b> Academics often make up a language on the spot for an experiment. Toki pona has served in that role, though most papers only mention it as an example of an artificial language.</li>
+<li><b>An exercise in simplicity.</b> The original promotional materials mentioned taoism, yoga, zen, simplicity and positivity. That a language can embody these is a sort of Sapir-Whorf theory, which doesn't have a lot of support in science. Guy Deutscher's <cite>Through the Language Glass</cite> is good on how it might work.</li>
+<li><b>Making up a language without making up all of it.</b> The outline has stayed the same since about two years after its release, and people keep inventing scripts, number systems and other peripheral things for it. You get an, admittedly small, audience for your efforts.</li>
+<li><b>Whimsy.</b> Symbol boards for people who can't speak, talking to animals, or a first contact language that aliens could decipher. Who knows.</li>
+</ul>
+
+<h2>How many people speak it?</h2>
+<p>In 2014 I wanted to compile a census, because the number of speakers was a bunch of wild guesses. Other people have since done it properly. <a href="https://tokiponacensus.github.io/results2024">The 2024 census</a> had about 2,000 responses.</p>
+
+<h2>Where people were</h2>
+<ul>
+<li>LiveJournal used to be very active: <a href="https://tokipona.livejournal.com">in general</a> and <a href="https://ru-tp.livejournal.com">in Russian</a>.</li>
+<li>Blogs come and go, mostly go: <a href="http://soweli.blogspot.com">soweli nasa</a> and <a href="http://tpnimi.blogspot.com">tp nimi</a>.</li>
+<li>The Yahoo mailing list, forums.tokipona.org, toki lili and the Skype chats are gone.</li>
+</ul>`;
+}
+
 function about(): string {
   return `<h1>About this toki pona parser</h1>
 <p class="lead">Written by hand in C# in the last months of 2014. Now a static page that costs nothing to keep alive.</p>
@@ -325,9 +404,9 @@ function about(): string {
 <p>Found some toki pona that should parse and doesn't? <a href="${REPO}/issues">Open an issue</a> with the sentence in it.</p>`;
 }
 
-const PAGES: readonly Page[] = [
+const MENU: readonly Page[] = [
   {
-    path: "", nav: "Parser", script: true,
+    path: "", nav: "Parser", script: "app",
     title: "Toki pona parser: diagram, colorize and gloss sentences",
     description: "Free online toki pona parser. Paste a text to get sentence diagrams, colors by part of speech, an English gloss and grammar errors. Runs in your browser.",
     body: home(),
@@ -369,12 +448,25 @@ const PAGES: readonly Page[] = [
     body: dictionary(),
   },
   {
+    path: "novelties/", nav: "More novelties", script: "browser/novelties",
+    title: "Toki pona novelties: cuss words, relexes and a Christmas tree",
+    description: "Toki pona toys: generate cuss words, mutate the sounds, relex it into Latin, list every possible word and minimal pair, and see numbers as a Christmas tree.",
+    body: novelties(),
+  },
+  {
+    path: "community/", nav: "Community",
+    title: "Toki pona community: where to chat, read and learn",
+    description: "Where toki pona speakers gather today: Discord, Reddit, Facebook, the sona pona wiki, courses, a magazine and the census, plus the places that went quiet.",
+    body: community(),
+  },
+  {
     path: "about/", nav: "About",
     title: "About the toki pona parser",
     description: "The story and design decisions of a handwritten toki pona parser from 2014, now translated to TypeScript and running as a static page.",
     body: about(),
   },
 ];
+const PAGES: readonly Page[] = [...MENU, ...TOOL_PAGES];
 
 const jsonLd = (page: Page): object =>
   page.path === ""
@@ -396,16 +488,17 @@ const jsonLd = (page: Page): object =>
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "toki pona parser", item: CANONICAL },
-          { "@type": "ListItem", position: 2, name: page.nav, item: CANONICAL + page.path },
-        ],
+          { name: "toki pona parser", path: "" },
+          ...MENU.filter((p) => p.path === page.parent),
+          page,
+        ].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: "nav" in p ? p.nav : p.name, item: CANONICAL + p.path })),
       };
 
 function layout(page: Page): string {
   // Relative links, so that the same files work under /tokipona/ and at the root of another domain.
   const root = page.path === "" ? "./" : "../";
-  const nav = PAGES.map(
-    (p) => `<a href="${root}${p.path}"${p === page ? ' aria-current="page"' : ""}>${p.nav}</a>`,
+  const nav = MENU.map(
+    (p) => `<a href="${root}${p.path}"${p === page ? ' aria-current="page"' : p.path === page.parent ? ' aria-current="true"' : ""}>${p.nav}</a>`,
   ).join("\n");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -428,7 +521,7 @@ function layout(page: Page): string {
 <meta property="og:image:alt" content="A colorized and diagrammed toki pona sentence">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(jsonLd(page)).replaceAll("<", "\\u003c")}</script>
-${page.script ? `<script type="module" src="${root}js/site/app.js"></script>` : ""}
+${page.script ? `<script type="module" src="${root}js/site/${page.script}.js"></script>` : ""}
 </head>
 <body>
 <header>

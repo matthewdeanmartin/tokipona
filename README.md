@@ -77,7 +77,8 @@ npm run serve    # http://localhost:4680/tokipona/
 ```
 
 * `src/parser` is the parser. It knows nothing about web pages.
-* `src/site` is the site. `pages.ts` writes the HTML at build time and `app.ts` runs in the browser.
+* `src/tools` is the quirky tools of the old site, such as names, relexes and scripts. They don't affect the parser.
+* `src/site` is the site. `pages.ts` writes the HTML at build time and `app.ts` and `browser/` run in the browser.
   Examples in the documentation are parsed while building, so they can't be out of date.
 * [docs/quirks.md](docs/quirks.md): what was kept, what was fixed and what was left behind.
 * [docs/parity.md](docs/parity.md): how the port is compared with the original.

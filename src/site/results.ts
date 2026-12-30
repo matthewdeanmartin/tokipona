@@ -1,6 +1,7 @@
 import {
   type Dialect, escapeHtml, gloss, type ParseResult, parseText, type Pick, render, type Sentence, splitParagraphs,
 } from "../parser/index.ts";
+import { readabilityHtml } from "../tools/readability.ts";
 
 /** The tabs of the 2014 site, in the same order, plus JSON, which used to have a page of its own. */
 export const VIEWS = [
@@ -10,6 +11,7 @@ export const VIEWS = [
   { id: "gloss", label: "English Gloss" },
   { id: "pos", label: "Gloss + POS" },
   { id: "echo", label: "Parse & Echo" },
+  { id: "readability", label: "Readability" },
   { id: "json", label: "JSON" },
   { id: "errors", label: "Errors" },
 ] as const;
@@ -54,6 +56,7 @@ export function renderViews(text: string, dialect: Dialect, pick: Pick): Views {
     gloss: flow((s) => escapeHtml(gloss(s, { dialect, pick })), true),
     pos: flow((s) => escapeHtml(gloss(s, { dialect, pick, partsOfSpeech: true }))),
     echo: flow((s) => escapeHtml(render(s, "text", dialect))),
+    readability: readabilityHtml(text),
     json: `<pre>${escapeHtml(JSON.stringify(all.filter((r) => r.ok).map((r) => r.sentence), null, 2))}</pre>`,
   };
   return {

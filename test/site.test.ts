@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { CANONICAL, site } from "../src/site/pages.ts";
+import { CANONICAL, numberWords, site } from "../src/site/pages.ts";
 
 const files = site();
 const pages = [...files].filter(([path]) => path.endsWith("index.html"));
@@ -29,6 +29,12 @@ test("every page has what a search engine looks for", () => {
   }
   assert.equal(titles.size, pages.length);
   assert.equal(descriptions.size, pages.length);
+});
+
+test("the Christmas tree counts right", () => {
+  const values: Record<string, number> = { ala: 0, wan: 1, tu: 2, luka: 5, mute: 20, ale: 100 };
+  assert.deepEqual(numberWords(243), ["ale", "ale", "mute", "mute", "tu", "wan"]);
+  for (let n = 0; n <= 350; n++) assert.equal(numberWords(n).reduce((sum, w) => sum + values[w]!, 0), n);
 });
 
 test("internal links and anchors resolve, and are relative", () => {
