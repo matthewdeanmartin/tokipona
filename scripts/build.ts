@@ -9,7 +9,10 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
 rmSync(dist, { recursive: true, force: true });
 
-for (const [path, content] of site()) {
+// GitHub Actions says which commit and run this is. The footer links to both.
+const { GITHUB_SHA: commit, GITHUB_RUN_ID: run } = process.env;
+const build = { date: new Date().toISOString(), ...(commit ? { commit } : {}), ...(run ? { run } : {}) };
+for (const [path, content] of site(build)) {
   mkdirSync(dirname(join(dist, path)), { recursive: true });
   writeFileSync(join(dist, path), content);
 }

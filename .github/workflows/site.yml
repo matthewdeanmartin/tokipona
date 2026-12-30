@@ -12,15 +12,22 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
-          cache: npm
-      - run: npm ci
-      - run: npm run all
-      - uses: actions/upload-pages-artifact@v5
+          package-manager-cache: false
+      - name: Install the latest npm
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/.github/npm.sh"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Type check, test and build
+        run: npm run all
+      - uses: actions/upload-pages-artifact@v5.0.1
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
@@ -29,6 +36,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -37,6 +45,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     concurrency:
       group: pages
+      cancel-in-progress: false
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v5.0.1

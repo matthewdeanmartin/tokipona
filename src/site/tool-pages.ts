@@ -10,7 +10,7 @@ import { readingHtml } from "../tools/reading.ts";
 import { decode, RUNE_NAMES, RUNES, SCRIPTS } from "../tools/scripts.ts";
 import { transliterate } from "../tools/transliterate.ts";
 import { LETTERS, logotome, logotomeSize, minimalPairs, mutate, randomMapping, relex, sandhi } from "../tools/words.ts";
-import type { Page } from "./pages.ts";
+import type { Page } from "./page.ts";
 import { SAMPLE } from "./sample.ts";
 import {
   cussHtml, explainHtml, linesHtml, loremHtml, markReal, mutantsHtml, namesHtml, PLAIN_WORDS, scriptHtml, spellingHtml,
@@ -74,7 +74,7 @@ function waysToWrite(): string {
 <p class="lead">Two letter codes, kanji, Chinese characters, dingbats and runes. And back again.</p>
 ${area("source", "Your text", SAMPLE)}
 ${NEEDS_SCRIPT}
-<p>With about 125 words, you can give every word a symbol of its own, and the text gets a lot shorter. That is what I called compression on the old site. These are the proposals I collected there, from before everyone settled on sitelen pona.</p>
+<p>With about 125 words, you can give every word a symbol of its own, and the text gets a lot shorter. That is what I called compression on the old site. These are the proposals I collected there.</p>
 ${SCRIPTS.map((s) => `
 <h2 id="${s.id}">${s.label}</h2>
 <p>${notes[s.id]}</p>
@@ -100,7 +100,7 @@ const loremPage = (): string => `<h1>Toki pona lorem ipsum generator</h1>
 <p class="lead">Filler text with good grammar and no meaning.</p>
 <div class="controls">
 <label>Paragraphs <input id="paragraphs" type="number" min="1" max="50" value="5"></label>
-<button type="button" id="again">Generate</button>
+<button type="button" id="again" class="solid">Generate</button>
 <button type="button" id="copy">Copy text</button>
 <button type="button" id="copy-html">Copy HTML</button>
 <span id="status" role="status"></span>
@@ -154,10 +154,9 @@ ${FORMATS.map((f) => {
 <h2>${f.label}</h2>
 <p>${notes[f.id]}</p>
 <div class="out scroll" id="out-${f.id}">${html}</div>
-<details><summary>HTML</summary>
-<textarea id="html-${f.id}" readonly aria-label="HTML for: ${f.label.toLowerCase()}">${esc(html)}</textarea>
-<div class="controls"><button type="button" id="copy-${f.id}">Copy HTML</button> <span id="status-${f.id}" role="status"></span></div>
-</details>`;
+<label for="html-${f.id}">HTML to copy</label>
+<textarea id="html-${f.id}" class="source" readonly>${esc(html)}</textarea>
+<div class="controls"><button type="button" id="copy-${f.id}">Copy HTML</button> <span id="status-${f.id}" role="status"></span></div>`;
 }).join("\n")}
 
 <h2>What it can't do</h2>
@@ -220,12 +219,23 @@ ${[...byWord].sort(([a], [b]) => a.localeCompare(b)).map(([w, ds]) => `<tr><th l
 <p class="note">The old lookup has no date on it. It links to a Twitter address in the style of 2010 to 2012. The new one asks DNS and the domain registries, and looks at each home page once.</p>`;
 }
 
+function firstWords(howMany: number): string[] {
+  const words: string[] = [];
+  for (const w of logotome()) if (words.push(w) === howMany) break;
+  return words;
+}
+
+/** Everything that could be a word of one or two syllables. */
+export function possibleWords(): string {
+  const [one, two] = logotomeSize();
+  return `${firstWords(one! + two!).join("\n")}\n`;
+}
+
 /** The parts of More novelties that come before the Christmas tree. */
 export function noveltySections(): string {
   const mapping = randomMapping(seeded(4));
   const sizes = logotomeSize();
-  const possible: string[] = [];
-  for (const w of logotome()) if (possible.push(w) === 2000) break;
+  const possible = firstWords(sizes[0]!);
   const clashes = sandhi(PLAIN_WORDS);
   const pairs = clashes.flatMap(([a, bs]) => bs.map((b) => a.slice(-1) + b[0]!));
   const vowels = pairs.filter((p) => /^[aeiou]{2}$/.test(p)).length;
@@ -234,7 +244,7 @@ export function noveltySections(): string {
   return `
 <h2 id="cuss-words">Cuss words</h2>
 <p>The idea: if you make up random words with something close to a language's natural distribution of sounds, you will get cuss words most often. My non-professional theory is that cuss words are especially representative of the phonotactics of a language. This is handy for toki pona, because with only 125 or so words, the cuss words can be discovered long before anyone feels the urge to coin them.</p>
-<div class="controls"><label>Words to make up <select id="rounds"><option value="1000">1,000</option><option value="100000" selected>100,000</option><option value="1000000">1,000,000</option></select></label> <button type="button" id="cuss-again">Cuss!</button></div>
+<div class="controls"><label>Words to make up <select id="rounds"><option value="1000">1,000</option><option value="100000" selected>100,000</option><option value="1000000">1,000,000</option></select></label> <button type="button" id="cuss-again" class="solid">Cuss!</button></div>
 <div class="out" id="out-cuss">${cussHtml(100000, seeded(7))}</div>
 <p>Real words are in bold. The old page said that <code>nena</code> consistently comes out on top. It doesn't. I had the old code make a million words. <code>nana</code> won, and <code>nena</code> came in 30th. The official cuss word, <code>pakala</code>, has three syllables and never stands a chance. Someday I need to rewrite this with probabilities based on the previous letter, but at the moment, still, I'm too lazy to work out the transition matrix.</p>
 
@@ -244,7 +254,8 @@ export function noveltySections(): string {
 <div class="controls"><button type="button" id="remap">New random sounds</button></div>
 ${area("mutate-source", "Your text", SAMPLE)}
 <div class="out" id="out-mutate">${linesHtml(mutate(SAMPLE, mapping))}</div>
-<details><summary>The whole mutant vocabulary</summary><div id="mutants">${mutantsHtml(mapping)}</div></details>
+<h3>The whole mutant vocabulary</h3>
+<div class="out" id="mutants">${mutantsHtml(mapping)}</div>
 
 <h2 id="relex">Relex</h2>
 <p>A relex keeps the grammar of a language and replaces all of the vocabulary. This is a recreational one, not a Lojban and Loglan style attempt to split the community in two or six. Its legitimate use is to make a conlang with a particular sound without investing any time in vocabulary, syntax or anything else. Pseudo-Latin sounds more prestigious to the American ear than pseudo-Proto-Polynesian. This isn't translation, folks.</p>
@@ -255,12 +266,16 @@ ${area("relex-source", "Your text", SAMPLE)}
 
 <h2 id="logotome">Every possible word</h2>
 <p>The logotome is the space of all possible words, given the phonotactics of a language. Toki pona has room for ${count(sizes[0]!)} words of one syllable, ${count(sizes[1]!)} of two and ${count(sizes[2]!)} of three. It uses about 125. Half of the possible words end in <i>n</i>, but only a few of the real ones do.</p>
-<details><summary>The first 2,000 words, with the real ones in bold</summary><p class="run">${possible.map(markReal).join(" ")}</p></details>
+<p>Here are the words of one syllable, with the real ones in bold. Words of two syllables take a <a href="possible-words.txt">text file</a>.</p>
+<ul class="words">${possible.map((w) => `<li>${markReal(w)}</li>`).join("")}</ul>
 
 <h2 id="sandhi">Sandhi</h2>
 <p>Certain combinations of sounds can't occur inside a word: two vowels in a row, <code>ji</code>, <code>ti</code>, <code>wo</code>, <code>wu</code>, <code>nm</code> and <code>nn</code>. Sandhi is how such rules play out where two words meet. Out of ${count(PLAIN_WORDS.length ** 2)} pairs of words, ${count(pairs.length)} break a rule: ${count(vowels)} times two vowels, and ${count(pairs.length - vowels)} times <i>n</i> before <i>m</i> or <i>n</i>. No word ends in <i>j</i>, <i>t</i> or <i>w</i>, so the rest never happens.</p>
 <p>I suspected that if this were a spoken language, people would invent a glottal stop between the vowels, and turn <i>nm</i> and <i>nn</i> into a single <i>m</i> or <i>n</i>. These days it is spoken, so go and listen.</p>
-<details><summary>All ${count(pairs.length)} pairs</summary><dl class="run">${clashes.map(([a, bs]) => `<dt>${a}</dt><dd>${bs.join(" ")}</dd>`).join("\n")}</dl></details>
+<div class="scroll"><table>
+<tr><th>Any of these</th><th>before any of these</th></tr>
+${[[/[aeiou]$/, /^[aeiou]/], [/n$/, /^[mn]/]].map((side) => `<tr>${side.map((re) => `<td lang="tok">${PLAIN_WORDS.filter((w) => re.test(w)).join(" ")}</td>`).join("")}</tr>`).join("\n")}
+</table></div>
 
 <h2 id="minimal-pairs">Minimal pairs</h2>
 <p>Just about every word is one letter away from another word. On the one hand this enables poetry. On the other hand, to this date I still confuse some of them.</p>
@@ -278,6 +293,7 @@ const parent = "novelties/";
 export const TOOL_PAGES: readonly ToolPage[] = [
   {
     path: "your-name/", nav: "Your name in toki pona", parent, script: "browser/name",
+    motto: ["nimi mi li jan Mato.", "My name is jan Mato."], published: "2026-12-30",
     teaser: "The proper modifier transliterator.",
     title: "Your name in toki pona: name translator",
     description: "Type your name and get it in toki pona, with alternatives for r, th and clusters. Every result follows toki pona's sound rules. With examples and the rules.",
@@ -285,6 +301,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
   },
   {
     path: "ways-to-write/", nav: "Ways to write", parent, script: "browser/write",
+    motto: ["sitelen mute li toki e ijo sama.", "Many drawings say the same thing."], published: "2026-12-30",
     teaser: "Kanji, Chinese, dingbats, runes, two letter codes, and spelling words out loud.",
     title: "Write toki pona in kanji, Chinese, runes or symbols",
     description: "Convert toki pona to Japanese kanji, Chinese characters, Unicode dingbats, runes or two letter codes, and back to letters. Plus alphabets for spelling aloud.",
@@ -292,6 +309,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
   },
   {
     path: "reading-helper/", nav: "Reading helper", parent, script: "browser/reading",
+    motto: ["mi lukin e lipu.", "I'm reading a page."], published: "2026-12-30",
     teaser: "Look up the words of a text without leaving it.",
     title: "Toki pona reading helper: look up words in a text",
     description: "Paste a toki pona text and point at any word to see what it means in English. Well known phrases such as jan pona are recognized and explained as a unit.",
@@ -299,6 +317,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
   },
   {
     path: "gloss/", nav: "Two quirky glossers", parent, script: "browser/gloss",
+    motto: ["nimi li anpa e nimi ante.", "Word sits below word."], published: "2026-12-30",
     teaser: "How I did it before I had a parser.",
     title: "Toki pona glosser: word for word English gloss tables",
     description: "Two alternative toki pona glossers that put an English meaning under each word, chosen by its position or by the structure of the sentence.",
@@ -306,6 +325,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
   },
   {
     path: "interlinear-gloss/", nav: "Interlinear gloss formatter", parent, script: "browser/interlinear",
+    motto: ["jan li pali e lipu, kepeken ilo.", "Someone makes a page with a tool."], published: "2026-12-30",
     teaser: "Lines up a gloss that you made yourself, for any language.",
     title: "Interlinear gloss formatter: make HTML for any language",
     description: "Free interlinear gloss tool. Enter a sentence, a translation and a mini dictionary, and copy aligned HTML as fixed width text, a table or a wrapping list.",
@@ -313,6 +333,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
   },
   {
     path: "lorem-ipsum/", nav: "Lorem ipsum", parent, script: "browser/lorem",
+    motto: ["toki ni li jo ala e kon.", "This text has no meaning."], published: "2026-12-30",
     teaser: "Filler text with good grammar and no meaning.",
     title: "Toki pona lorem ipsum generator",
     description: "Generate toki pona filler text for designs and fonts. The sentences are random but grammatical, with proper li, e, pi and la. Copy it as text or as HTML.",
@@ -320,6 +341,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
   },
   {
     path: "domain-names/", nav: "Domain names, then and now", parent,
+    motto: ["jan li esun e nimi.", "People trade in names."], published: "2026-12-30",
     teaser: "What happened to kepeken.com and 355 others.",
     title: "Toki pona domain names, then and now",
     description: "356 domain names that are toki pona words, looked up around 2011 and again in 2026: who owns them now, which are for sale and which nobody ever wanted.",

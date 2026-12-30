@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CANONICAL, numberWords, site } from "../src/site/pages.ts";
+import { CANONICAL } from "../src/site/page.ts";
+import { numberWords, site } from "../src/site/pages.ts";
 
 const files = site();
 const pages = [...files].filter(([path]) => path.endsWith("index.html"));
@@ -17,7 +18,7 @@ test("every page has what a search engine looks for", () => {
   for (const [path, html] of pages) {
     const title = one(html, /<title>(.*?)<\/title>/g);
     const description = one(html, /<meta name="description" content="(.*?)">/g);
-    one(html, /<h1>(.*?)<\/h1>/g);
+    one(html, /<h1 class="p-name">(.*?)<\/h1>/g);
     const url = CANONICAL + path.replace("index.html", "");
     assert.equal(one(html, /<link rel="canonical" href="(.*?)">/g), url);
     assert.ok(title.length <= 65, `${path} title is ${title.length} long`);
@@ -55,4 +56,33 @@ test("internal links and anchors resolve, and are relative", () => {
 
 test("no guesswork leaks into the pages", () => {
   for (const [path, html] of pages) assert.doesNotMatch(html, /undefined|XXXX|\[object|\[missing|\[Error/, path);
+});
+
+test("nothing is folded away", () => {
+  for (const [path, html] of files) assert.doesNotMatch(html, /<details|<summary/, path);
+});
+
+test("every page says who made it, when, and from which commit", () => {
+  const built = site({ date: "2027-01-02T03:04:05Z", commit: "0123456789abcdef", run: "42" });
+  for (const [path] of pages) {
+    const html = built.get(path)!;
+    assert.match(html, /<main id="main" class="h-(entry|app|feed)">/, path);
+    assert.match(html, /class="p-author h-card"/, path);
+    assert.match(html, /class="dt-published" datetime="\d{4}-\d\d-\d\d"/, path);
+    assert.equal(one(html, /<a class="u-url u-uid" href="(.*?)">/g), CANONICAL + path.replace("index.html", ""), path);
+    assert.match(html, /tokipona\/commit\/0123456789abcdef"><code>0123456<\/code>/, path);
+    assert.match(html, /tokipona\/actions\/runs\/42"/, path);
+    const ids = [...html.matchAll(/ id="(.*?)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `${path} uses an id twice`);
+  }
+});
+
+test("the changelog on the site is the changelog in the repository, up to the version in package.json", () => {
+  const read = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  const versions = [...read("CHANGELOG.md").matchAll(/^## \[(\d.*?)\]/gm)].map((m) => m[1]!);
+  assert.equal(versions[0], JSON.parse(read("package.json")).version);
+  const items = [...read("CHANGELOG.md").matchAll(/^- /gm)].length;
+  const html = files.get("changelog/index.html")!;
+  assert.equal([...html.matchAll(/<li>/g)].length - [...html.replace(/<main[^]*<\/article>/, "").matchAll(/<li>/g)].length, items);
+  for (const v of versions) assert.ok(files.get("changelog/feed.atom")!.includes(`#v${v}</id>`));
 });

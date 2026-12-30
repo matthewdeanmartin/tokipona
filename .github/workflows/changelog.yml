@@ -1,0 +1,25 @@
+name: Check changelog
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, .github/workflows/changelog.yml]
+  pull_request:
+    paths: [CHANGELOG.md, .github/workflows/changelog.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - name: Validate CHANGELOG.md
+        run: uvx --from keepachangelog-manager-fork==6.13.0 kaclm validate

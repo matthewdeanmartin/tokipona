@@ -8,7 +8,8 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 const PORT = Number(process.env.PORT ?? 4680);
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
-  ".png": "image/png", ".xml": "application/xml", ".txt": "text/plain",
+  ".png": "image/png", ".xml": "application/xml", ".txt": "text/plain; charset=utf-8",
+  ".atom": "application/atom+xml", ".woff2": "font/woff2",
 };
 createServer(async (request, response) => {
   const { pathname } = new URL(request.url ?? "/", "http://localhost");
