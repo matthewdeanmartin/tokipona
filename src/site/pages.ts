@@ -1,30 +1,12 @@
 import {
   COMPOUNDS, type Dialect, escapeHtml as esc, firstMeaning, gloss, looseyGoosey, parse, PREPOSITIONS, render, strict, WORDS,
 } from "../parser/index.ts";
+import { layout, notFound } from "./layout.ts";
+import { ABOUT_SITE, atomFeed, humansTxt, llmsTxt } from "./meta-pages.ts";
+import { type Build, CANONICAL, ORIGINAL, type Page, REPO } from "./page.ts";
 import { renderViews, VIEWS } from "./results.ts";
 import { SAMPLE } from "./sample.ts";
-import { noveltySections, TOOL_PAGES } from "./tool-pages.ts";
-
-/**
- * Where search engines should send people. The github.io address is the one that
- * can't expire, so it would stay canonical even if there were a copy elsewhere.
- */
-export const CANONICAL = "https://matthewdeanmartin.github.io/tokipona/";
-const REPO = "https://github.com/matthewdeanmartin/tokipona";
-const ORIGINAL = "https://github.com/matthewdeanmartin/tokipona.parser";
-
-export interface Page {
-  /** Directory, with a trailing slash. Empty for the home page. */
-  readonly path: string;
-  readonly nav: string;
-  readonly title: string;
-  readonly description: string;
-  readonly body: string;
-  /** The module in js/site/ that brings the page to life. */
-  readonly script?: string;
-  /** The page that lists this one. Without it, the page is in the menu. */
-  readonly parent?: string;
-}
+import { noveltySections, possibleWords, TOOL_PAGES } from "./tool-pages.ts";
 
 /** An example is parsed while the page is built, so what the documentation claims is what the parser does. */
 function example(text: string, dialect: Dialect = strict): string {
@@ -70,7 +52,7 @@ function home(): string {
 <div class="controls">
 <label>Mode <select id="mode"><option value="loose">Loosey Goosey</option><option value="strict">Strict</option></select></label>
 <label>Numbers <select id="numbers"><option>Stupid</option><option>Half Stupid</option><option>Body</option><option>Poman</option></select></label>
-<button type="button" id="reroll">Parse again</button>
+<button type="button" id="reroll" class="solid">Parse again</button>
 <button type="button" id="share">Copy link</button>
 <span id="status" role="status"></span>
 </div>
@@ -319,8 +301,8 @@ function novelties(): string {
 <p class="lead">Things that are of little or no use, brought back from my old tokipona.net/tp site.</p>
 
 <h2>Tools with a page of their own</h2>
-<ul>
-${TOOL_PAGES.map((p) => `<li><a href="../${p.path}">${p.nav}</a>. ${p.teaser}</li>`).join("\n")}
+<ul class="cards">
+${TOOL_PAGES.map((p) => `<li><h3><a href="../${p.path}">${p.nav}</a></h3><p>${p.teaser}</p></li>`).join("\n")}
 </ul>
 ${noveltySections()}
 
@@ -361,7 +343,7 @@ function community(): string {
 <ul>
 <li><b>A cheap learning exercise.</b> People report reading and writing texts after about 30 hours of study. It is the least expensive language learning experiment I know of. The same 30 hours of something prestigious like French leave you unable to say anything at all.</li>
 <li><b>A lab language.</b> Academics often make up a language on the spot for an experiment. Toki pona has served in that role, though most papers only mention it as an example of an artificial language.</li>
-<li><b>An exercise in simplicity.</b> The original promotional materials mentioned taoism, yoga, zen, simplicity and positivity. That a language can embody these is a sort of Sapir-Whorf theory, which doesn't have a lot of support in science. Guy Deutscher's <cite>Through the Language Glass</cite> is good on how it might work.</li>
+<li><b>An exercise in simplicity.</b> The original promotional materials mentioned taoism, yoga, zen, simplicity and positivity. That a language can embody these is a sort of Sapir-Whorf theory, which doesn't have a lot of support in science. <span class="h-cite"><span class="p-author h-card">Guy Deutscher</span>'s <cite class="p-name">Through the Language Glass</cite></span> is good on how it might work.</li>
 <li><b>Making up a language without making up all of it.</b> The outline has stayed the same since about two years after its release, and people keep inventing scripts, number systems and other peripheral things for it. You get an, admittedly small, audience for your efforts.</li>
 <li><b>Whimsy.</b> Symbol boards for people who can't speak, talking to animals, or a first contact language that aliens could decipher. Who knows.</li>
 </ul>
@@ -381,7 +363,7 @@ function about(): string {
   return `<h1>About this toki pona parser</h1>
 <p class="lead">Written by hand in C# in the last months of 2014. Now a static page that costs nothing to keep alive.</p>
 <p>The original was a C# library and an ASP.NET site by Matthew Dean Martin. The site closed when hosting it cost too much. Its README said: <q>Maybe someday I'll convert it all to javascript (ha!) and host it as a static file.</q> This is that.</p>
-<p>The <a href="${ORIGINAL}">original C# source</a> is still there, untouched. The <a href="${REPO}">TypeScript version</a> is an LLM translation of it, checked against the original's own output.</p>
+<p>The <a href="${ORIGINAL}">original C# source</a> is still there, untouched. The <a href="${REPO}">TypeScript version</a> is an LLM translation of it, checked against the original's own output. The <a href="../ai/">credits</a> say who did what, the <a href="../colophon/">colophon</a> what it is made with, and the <a href="../changelog/">changelog</a> what is new.</p>
 
 <h2>Decisions, some of them quirky</h2>
 <ul>
@@ -406,142 +388,82 @@ function about(): string {
 
 const MENU: readonly Page[] = [
   {
-    path: "", nav: "Parser", script: "app",
+    path: "", nav: "Parser", script: "app", kind: "h-app", wide: true,
+    motto: ["ilo ni li lukin e toki sina.", "This machine looks at what you say."], published: "2026-12-30",
     title: "Toki pona parser: diagram, colorize and gloss sentences",
     description: "Free online toki pona parser. Paste a text to get sentence diagrams, colors by part of speech, an English gloss and grammar errors. Runs in your browser.",
     body: home(),
   },
   {
     path: "prepositions/", nav: "Prepositions",
+    motto: ["mi tawa, tawa tomo.", "I'm going to the house."], published: "2026-12-30",
     title: "Explicit preposition markers for toki pona",
     description: "Toki pona's six prepositions are also nouns and verbs. Marking them with a comma or a tilde makes sentences parse reliably. Rules and examples.",
     body: prepositions(),
   },
   {
     path: "strict-mode/", nav: "Strict mode",
+    motto: ["o toki pona, tawa ilo.", "Speak well, to the machine."], published: "2026-12-30",
     title: "How to write machine readable toki pona: strict mode",
     description: "How to annotate toki pona so a parser can read it: markers for prepositions, compounds, numbers, new words and foreign text, plus common grammar errors.",
     body: strictMode(),
   },
   {
     path: "diagrams/", nav: "Diagrams",
+    motto: ["mi pilin e insa toki.", "I feel the inside of the sentence."], published: "2026-12-30",
     title: "Toki pona sentence diagrams: brackets and colors explained",
     description: "How to read bracketed toki pona sentence diagrams: subjects, predicates, pi and en chains, la fragments, modals and tags, with parsed examples.",
     body: diagrams(),
   },
   {
     path: "normalization/", nav: "Normalization",
+    motto: ["ilo li pona e toki.", "The machine repairs the text."], published: "2026-12-30",
     title: "Normalizing toki pona text before parsing",
     description: "How a parser cleans up toki pona: restoring li after mi and sina, marking prepositions, joining compound words and quoting foreign text.",
     body: normalization(),
   },
   {
     path: "numbers/", nav: "Numbers",
+    motto: ["waso #luka-tu li kama.", "Seven birds are coming."], published: "2026-12-30",
     title: "Toki pona numbers: four number systems compared",
     description: "Four ways to count in toki pona: Stupid, Half Stupid, Poman and Body numbers, with tables, examples and how to write them for the parser.",
     body: numbersPage(),
   },
   {
-    path: "dictionary/", nav: "Dictionary",
+    path: "dictionary/", nav: "Dictionary", wide: true,
+    motto: ["nimi mute li lon, lon lipu ni.", "There are many words on this page."], published: "2026-12-30",
     title: "Toki pona dictionary with over 1,600 compound words",
     description: "Toki pona to English word list by part of speech, and more than 1,600 compound words and phrases such as jan pona, tomo tawa and telo nasa.",
     body: dictionary(),
   },
   {
     path: "novelties/", nav: "More novelties", script: "browser/novelties",
+    motto: ["ni li musi, tawa mi.", "This is fun, to me."], published: "2026-12-30",
     title: "Toki pona novelties: cuss words, relexes and a Christmas tree",
     description: "Toki pona toys: generate cuss words, mutate the sounds, relex it into Latin, list every possible word and minimal pair, and see numbers as a Christmas tree.",
     body: novelties(),
   },
   {
     path: "community/", nav: "Community",
+    motto: ["jan mute li toki.", "Many people are talking."], published: "2026-12-30",
     title: "Toki pona community: where to chat, read and learn",
     description: "Where toki pona speakers gather today: Discord, Reddit, Facebook, the sona pona wiki, courses, a magazine and the census, plus the places that went quiet.",
     body: community(),
   },
   {
     path: "about/", nav: "About",
+    motto: ["jan Mato li pali e ilo ni.", "jan Mato made this machine."], published: "2026-12-30",
     title: "About the toki pona parser",
     description: "The story and design decisions of a handwritten toki pona parser from 2014, now translated to TypeScript and running as a static page.",
     body: about(),
   },
 ];
-const PAGES: readonly Page[] = [...MENU, ...TOOL_PAGES];
-
-const jsonLd = (page: Page): object =>
-  page.path === ""
-    ? {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        name: "toki pona parser",
-        url: CANONICAL,
-        description: page.description,
-        applicationCategory: "EducationalApplication",
-        operatingSystem: "Any",
-        browserRequirements: "Requires JavaScript",
-        isAccessibleForFree: true,
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-        author: { "@type": "Person", name: "Matthew Dean Martin", url: "https://github.com/matthewdeanmartin" },
-        license: "https://opensource.org/license/mit",
-      }
-    : {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { name: "toki pona parser", path: "" },
-          ...MENU.filter((p) => p.path === page.parent),
-          page,
-        ].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: "nav" in p ? p.nav : p.name, item: CANONICAL + p.path })),
-      };
-
-function layout(page: Page): string {
-  // Relative links, so that the same files work under /tokipona/ and at the root of another domain.
-  const root = page.path === "" ? "./" : "../";
-  const nav = MENU.map(
-    (p) => `<a href="${root}${p.path}"${p === page ? ' aria-current="page"' : p.path === page.parent ? ' aria-current="true"' : ""}>${p.nav}</a>`,
-  ).join("\n");
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(page.title)}</title>
-<meta name="description" content="${esc(page.description)}">
-<link rel="canonical" href="${CANONICAL}${page.path}">
-<link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="${root}style.css">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="toki pona parser">
-<meta property="og:title" content="${esc(page.title)}">
-<meta property="og:description" content="${esc(page.description)}">
-<meta property="og:url" content="${CANONICAL}${page.path}">
-<meta property="og:image" content="${CANONICAL}og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A colorized and diagrammed toki pona sentence">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(jsonLd(page)).replaceAll("<", "\\u003c")}</script>
-${page.script ? `<script type="module" src="${root}js/site/${page.script}.js"></script>` : ""}
-</head>
-<body>
-<header>
-<a class="home" href="${root}">toki pona parser</a>
-<nav aria-label="Main">
-${nav}
-</nav>
-</header>
-<main>
-${page.body}
-</main>
-<footer><p>Free software, MIT license. <a href="${REPO}">Source on GitHub</a>. Toki pona was created by Sonja Lang; this site is unofficial.</p></footer>
-</body>
-</html>
-`;
-}
+const PAGES: readonly Page[] = [...MENU, ...TOOL_PAGES, ...ABOUT_SITE];
 
 /** Every generated file, by path relative to the root of the site. */
-export function site(): Map<string, string> {
-  const files = new Map(PAGES.map((p) => [`${p.path}index.html`, layout(p)]));
+export function site(build: Build = { date: new Date().toISOString() }): Map<string, string> {
+  const pages = { menu: MENU, tools: TOOL_PAGES, about: ABOUT_SITE };
+  const files = new Map(PAGES.map((p) => [`${p.path}index.html`, layout(p, pages, build)]));
   files.set(
     "sitemap.xml",
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -551,17 +473,10 @@ ${PAGES.map((p) => `<url><loc>${CANONICAL}${p.path}</loc></url>`).join("\n")}
 `,
   );
   files.set("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${CANONICAL}sitemap.xml\n`);
-  files.set(
-    "404.html",
-    `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>lipu li lon ala</title></head>
-<body style="font:1.2rem/1.6 system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem">
-<h1 lang="tok">lipu ni li lon ala.</h1>
-<p>That page doesn't exist. <a href="${CANONICAL}">The toki pona parser does.</a></p>
-</body>
-</html>
-`,
-  );
+  files.set("humans.txt", humansTxt(build));
+  files.set("llms.txt", llmsTxt(MENU, TOOL_PAGES));
+  files.set("changelog/feed.atom", atomFeed());
+  files.set("novelties/possible-words.txt", possibleWords());
+  files.set("404.html", notFound(pages, build));
   return files;
 }

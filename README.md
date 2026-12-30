@@ -78,11 +78,26 @@ npm run serve    # http://localhost:4680/tokipona/
 
 * `src/parser` is the parser. It knows nothing about web pages.
 * `src/tools` is the quirky tools of the old site, such as names, relexes and scripts. They don't affect the parser.
-* `src/site` is the site. `pages.ts` writes the HTML at build time and `app.ts` and `browser/` run in the browser.
+* `src/site` is the site. `pages.ts` and `layout.ts` write the HTML at build time, and `app.ts` and `browser/` run in the browser.
   Examples in the documentation are parsed while building, so they can't be out of date.
 * [docs/quirks.md](docs/quirks.md): what was kept, what was fixed and what was left behind.
 * [docs/parity.md](docs/parity.md): how the port is compared with the original.
 * [docs/hosting.md](docs/hosting.md): GitHub Pages, and what to do about domains that expire.
-* [CHANGELOG.md](CHANGELOG.md)
+* [CHANGELOG.md](CHANGELOG.md), which is also a page and a feed on the site. The newest version must match `package.json`.
 
-MIT license.
+The look is the [U.S. Web Design System](https://designsystem.digital.gov), in handwritten CSS. Don't fold
+content away in things that people have to click open.
+
+AI models that change this repository credit themselves in [src/site/credits.ts](src/site/credits.ts),
+which becomes the site's [/ai/](https://matthewdeanmartin.github.io/tokipona/ai/) page.
+
+After changing a workflow, run these. They run in GitHub Actions too:
+
+```
+gh actions-lock --no-interactive      # gh extension install github/gh-actions-lock
+actionlint
+uvx zizmor==1.33.1 --offline .github/workflows
+uvx --from keepachangelog-manager-fork==6.13.0 kaclm validate
+```
+
+MIT license. The fonts have [their own](src/site/static/fonts/LICENSE.txt).
